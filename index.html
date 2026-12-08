@@ -11,13 +11,13 @@
   	<meta name="language" content="English">
     <!--
       CSP: Only allow loading resources from this website.
-      Style-src: unsafe-inline needed for Plotly.js styles.
+      Style-src: unsafe-inline needed for Plotly.js and bootstrap styles.
       Img-src needs data: and blob: otherwise it cannot load some images.
       Connect-src is used for fetch (Custom isotope list URL) - * allow all.
     -->
     <meta http-equiv="Content-Security-Policy" content="default-src 'self';
                                                         style-src 'self' 'unsafe-inline';
-                                                        img-src 'self' data: blob: https://hits.seeyoufarm.com/api/count/incr/badge.svg;
+                                                        img-src 'self' data: blob:;
                                                         connect-src * ">
 
     <link rel="apple-touch-icon" sizes="180x180" href="/assets/favicon/apple-touch-icon.png">
@@ -85,7 +85,7 @@
 
             </button>
 
-            <button class="nav-link mb-1 fw-semibold border border-1 rounded-1 border-primary shadow-sm" id="sound-tab" data-bs-toggle="pill" data-bs-target="#v-sound" type="button" role="tab" aria-controls="v-sound" aria-selected="false" title="Soundcard Connection Tab (WIP!)" disabled>
+            <button class="nav-link mb-1 fw-semibold border border-1 rounded-1 border-primary shadow-sm d-none" id="sound-tab" data-bs-toggle="pill" data-bs-target="#v-sound" type="button" role="tab" aria-controls="v-sound" aria-selected="false" title="Soundcard Connection Tab (WIP!)" disabled>
               <i class="fa-solid fa-microphone"></i> Sound Connection
             </button>
 
@@ -208,7 +208,7 @@
                 <p>Oh no! Looks like neither the <a class="link-primary link-offset-2 link-underline-opacity-25 link-underline-opacity-100-hover" href="https://caniuse.com/web-serial" target="_blank" title="CanIUse? Web Serial API"> Web Serial API</a>, 
                   nor <a class="link-primary link-offset-2 link-underline-opacity-25 link-underline-opacity-100-hover" href="https://caniuse.com/webusb" target="_blank" title="CanIUse? WebUSB">WebUSB</a> are supported in your browser.</p>
                 
-                <p>Please switch to the latest Chromium-based browser (e.g. Chrome, Edge, etc.) or enable one of the features in your browser's settings if possible.
+                <p>Please switch to the latest Chromium-based browser (e.g. Chrome, Edge, etc.), Firefox or enable one of the features in your browser's settings if possible.
                   Otherwise it's not possible to connect to serial devices.</p>
               </div>
 
@@ -337,6 +337,10 @@
 
                   <button class="btn btn-primary btn-sm" id="sound-start-btn" type="button">Start</button>
                   <button class="btn btn-primary btn-sm" id="sound-stop-btn" type="button">Stop</button>
+
+                  <br><br>
+
+                  <input type="file" id="audio-input" accept=".wav">
 
                 </div>
 
@@ -795,7 +799,7 @@
     -->
     <div class="offcanvas offcanvas-start" tabindex="-1" id="offcanvas" aria-labelledby="offcanvasLabel">
       <div class="offcanvas-header">
-        <img class="logo" src="/assets/logo.svg" alt="Logo" title="Gamma MCA Logo">
+        <img class="logo" src="/assets/logo.svg" alt="Logo" title="Gamma MCA Logo" loading="lazy">
         <h1 class="display-6 offcanvas-title" id="offcanvasLabel">Gamma MCA</h1>
         <button type="button" class="btn-close text-reset" data-bs-dismiss="offcanvas" aria-label="Close"></button>
       </div>
@@ -813,7 +817,7 @@
             <br>
 
             <h3 class="fs-5">
-              Common Gamma-Ray Energies <button type="button" class="btn btn-outline-primary btn-sm float-end" id="reload-isos-btn" title="Reload Isotope List"><i class="fa-solid fa-arrow-rotate-right"></i></button>
+              Isotope Photon Energies <button type="button" class="btn btn-outline-primary btn-sm float-end" id="reload-isos-btn" title="Reload Isotope List"><i class="fa-solid fa-arrow-rotate-right"></i></button>
             </h3>
             <br>
 
@@ -909,13 +913,6 @@
                       <button class="btn btn-primary" type="button" id="iso-hover-prox-btn" title="Apply"> <i class="fas fa-check"></i> </button>
                     </div>
                     <p><small>Any positive integer is valid.</small></p>
-
-                    <div class="input-group input-group-sm">
-                      <label class="input-group-text" for="custom-url">Isotope List</label>
-                      <input type="url" class="form-control" id="custom-url" spellcheck="false">
-                      <button class="btn btn-primary" type="button" id="custom-url-btn" title="Apply"> <i class="fas fa-check"></i> </button>
-                    </div>
-                    <p><small>File must be of valid JSON format. Use only trusted sources!</small></p>
 
                     <div class="input-group input-group-sm">
                       <label class="input-group-text" for="download-format">Download Plot</label>
@@ -1078,6 +1075,36 @@
                   </div>
                 </div>
               </div>
+              <div class="accordion-item">
+                <h3 class="accordion-header" id="panel5-heading">
+                  <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#panel5-collaps" aria-expanded="true" aria-controls="panel5-collaps">
+                    Isotope Lists
+                  </button>
+                </h3>
+                <div id="panel5-collaps" class="accordion-collapse collapse" aria-labelledby="panel5-heading">
+                  <div class="accordion-body">
+
+                    <div class="input-group input-group-sm">
+                      <label class="input-group-text" for="list-select">Default List</label>
+                      <select class="form-select form-select-sm" id="list-select" aria-label="Select what default list to use">
+                        <option value="all" selected>Default All</option>
+                        <option value="natural">Natural only</option>
+                        <option value="artificial">Artificial only</option>
+                        <option value="custom">Custom</option>
+                      </select>
+                    </div>
+                    <p><small>Select an isotope list for Gamma MCA.</small></p>
+
+                    <div class="input-group input-group-sm">
+                      <label class="input-group-text" for="custom-url">Custom List</label>
+                      <input type="url" class="form-control" id="custom-url" spellcheck="false">
+                      <button class="btn btn-primary" type="button" id="custom-url-btn" title="Apply"> <i class="fas fa-check"></i> </button>
+                    </div>
+                    <p><small>Your own custom list URL. File must be of valid <code>JSON</code> format (<a class="link-primary link-offset-2 link-underline-opacity-25 link-underline-opacity-100-hover" title="Example file" href="https://gist.github.com/NuclearPhoenixx/755849920472bd12b4bdd7954b405d4e" target="_blank">example</a>). Use only trusted sources!</small></p>
+
+                  </div>
+                </div>
+              </div>
             </div>
 
           </div>
@@ -1085,13 +1112,13 @@
             <br>
             <p>Gamma MCA is a complete progressive web app for gamma spectroscopy. It is free and open-source with online and offline functionality. You can import and export spectrum files or record new ones using the serial interface.</p>
 
-            <p>For a list of example spectra to help you get started head to the <a class="link-primary link-offset-2 link-underline-opacity-25 link-underline-opacity-100-hover" title="GammaDB" href="https://gammadb.nuclearphoenix.xyz" target="_blank">Gamma Spectrum Database</a>.</p>
+            <p>For a list of example spectra to help you get started head to the <a class="link-primary link-offset-2 link-underline-opacity-25 link-underline-opacity-100-hover" title="GammaDB" href="https://gammadb.nuclearphoenix.net" target="_blank">Gamma Spectrum Database</a>.</p>
 
             <p>For more information on the JSON file format head to the <abbr title="Nuclear Physics Energy Spectrum">NPES</abbr>-JSON <a class="link-primary link-offset-2 link-underline-opacity-25 link-underline-opacity-100-hover" title="GitHub/NPES-JSON" href="https://github.com/OpenGammaProject/NPES-JSON" target="_blank">GitHub repository</a>.</p>
 
             <hr>
 
-            <p>Made free and open-source by <a class="link-primary link-offset-2 link-underline-opacity-25 link-underline-opacity-100-hover" title="NuclearPhoenix.xyz" href="https://nuclearphoenix.xyz" target="_blank">NuclearPhoenix</a>. Licensed under the <a class="link-primary link-offset-2 link-underline-opacity-25 link-underline-opacity-100-hover" title="GitHub/License" href="https://github.com/OpenGammaProject/Gamma-MCA/blob/main/LICENSE" target="_blank">GNU General Public License v3.0</a>.</p>
+            <p>Made free and open-source by <a class="link-primary link-offset-2 link-underline-opacity-25 link-underline-opacity-100-hover" title="NuclearPhoenix.net" href="https://nuclearphoenix.net" target="_blank">NuclearPhoenix</a>. Licensed under the <a class="link-primary link-offset-2 link-underline-opacity-25 link-underline-opacity-100-hover" title="GitHub/License" href="https://github.com/OpenGammaProject/Gamma-MCA/blob/main/LICENSE" target="_blank">GNU General Public License v3.0</a>.</p>
 
             <p>This site is part of the <a class="link-primary link-offset-2 link-underline-opacity-25 link-underline-opacity-100-hover" title="Open Gamma Project" href="https://github.com/OpenGammaProject" target="_blank">Open Gamma Project</a> to provide modern and open-source resources for accessible gamma-spectroscopy.</p>
 
@@ -1099,9 +1126,11 @@
             <p>Report issues and bugs on <a class="link-primary link-offset-2 link-underline-opacity-25 link-underline-opacity-100-hover" title="GitHub/Issues" href="https://github.com/OpenGammaProject/Gamma-MCA/issues" target="_blank"><i class="fas fa-bug" aria-hidden="true"></i> GitHub/Issues</a>.</p>
             <p>Questions? Discussions, Q&amp;As and more can be found on <a class="link-primary link-offset-2 link-underline-opacity-25 link-underline-opacity-100-hover" title="GitHub/Discussions" href="https://github.com/OpenGammaProject/Gamma-MCA/discussions" target="_blank"><i class="fas fa-comments" aria-hidden="true"></i> GitHub/Discussions</a>.</p>
 
+            <p><a href='https://ko-fi.com/J3J61GLR3G' target='_blank'><img class="kofi-banner" height='36' src='assets/kofi_blue.png' border='0' alt='Buy Me a Coffee at ko-fi.com' /></a></p>
+
             <hr>
 
-            <p><span id="version-tag">Version </span> <a class="float-end" href="https://hits.seeyoufarm.com"><img src="https://hits.seeyoufarm.com/api/count/incr/badge.svg?url=https%3A%2F%2Fspectrum.nuclearphoenix.xyz&count_bg=%2379C83D&title_bg=%23555555&icon=&icon_color=%23E7E7E7&title=hits&edge_flat=true" alt="Total Hits" title="Total Hits" loading="lazy"></a> </p>
+            <p><span id="version-tag">Version </span><span class="float-end"><a class="link-primary link-offset-2 link-underline-opacity-25 link-underline-opacity-100-hover" title="Site Notice" href="https://nuclearphoenix.net/legal/"><i class="fa-solid fa-section" aria-hidden="true"></i> Site Notice</a></span></p>
 
             <div class="d-none" id="manual-install">
               <hr>

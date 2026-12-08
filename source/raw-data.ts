@@ -4,17 +4,17 @@
 
   Gamma MCA: free, open-source web-MCA for gamma spectroscopy
   2022, NuclearPhoenix.- Phoenix1747
-  https://nuclearphoenix.xyz
+  https://nuclearphoenix.net
 
   Do not touch my garbage. All the CSV-related stuff is ugly asf.
 
 */
 
-// Import all of PolynomialRegression's JS
-import PolynomialRegression from './lib/regression/PolynomialRegression.min';
+// Import Regression JS
+import regression, { DataPoint } from 'regression';
 
 // Import all of z-schema's JS
-import ZSchema from 'z-schema';
+import ZSchema, { JsonSchema } from 'z-schema';
 
 // Import other TS modules
 import { CoeffObj } from './plot';
@@ -117,7 +117,6 @@ export class RawData {
   constructor(valueIndex: number, delimiter = ',') {
     this.valueIndex = valueIndex;
     this.delimiter = delimiter;
-    this.adcChannels;
     this.fileType = valueIndex;
     this.tempValIndex = valueIndex;
   }
@@ -150,20 +149,15 @@ export class RawData {
     if (valueArray.length < 3) return undefined; // Not enough data to get the coefficients, return no calibration
 
     const xEnergyData = valueArray.map((value) => parseFloat(value.split(this.delimiter)[0].trim())/*, this*/);
-    const regressionArray: {x: number, y: number}[] = [];
+    const regressionArray: DataPoint[] = [];
 
     for (const index in xEnergyData) {
-      const newObj  = {
-        x: parseInt(index),
-        y: xEnergyData[index]
-      };
-      regressionArray.push(newObj);
+      regressionArray.push([parseInt(index), xEnergyData[index]]);
     }
 
-    const model = PolynomialRegression.read(regressionArray, 3); // Use degree 3 for a good default calibration
-    const terms = model.getTerms();
+    const result = regression.polynomial(regressionArray, { order: 4, precision: 10 }); // Use degree 4 for a good default calibration
 
-    return terms;
+    return result.equation.reverse();
   }
 
   csvToArray(data: string): CSVData {
@@ -313,15 +307,15 @@ export class RawData {
         }
       }
 
-      const validator = new ZSchema({}); // Use empty default options/config
-      validator.validate(json, this.schemaJSON[version]);
-      const errors = validator.getLastErrors();
+      const validator = ZSchema.create({ safe: true }); // Use empty default options/config
+      const result = validator.validate(json, this.schemaJSON[version] as JsonSchema); // { valid: boolean, err?: ValidateError }
 
-      if (errors) {
+      if (!result.valid) {
         //throw errors; // Catch validation errors
         const errorMessages: JSONParseError[] = [];
 
-        for (const error of errors) {
+        const details = result.err?.details ?? [];
+        for (const error of details) {
           errorMessages.push({
             'code': error.code,
             'description': error.message

@@ -4,15 +4,17 @@
 
   Gamma MCA: free, open-source web-MCA for gamma spectroscopy
   2021, NuclearPhoenix.- Phoenix1747
-  https://nuclearphoenix.xyz
+  https://nuclearphoenix.net
 
 */
 
-/* Import all of Bootstrap's CSS */
-@import "~bootstrap/scss/bootstrap";
+/* Import Bootstrap CSS */
+@import '~bootstrap';
 
-/* Import all of Font Awesome's CSS */
-@import '@fortawesome/fontawesome-free/css/all.css';
+/* Import some of Font Awesome's CSS */
+@import '@fortawesome/fontawesome-free/css/fontawesome.css';
+@import '@fortawesome/fontawesome-free/css/solid.css';
+@import '@fortawesome/fontawesome-free/css/brands.css';
 
 body {
   font-size: 14px;
@@ -28,16 +30,16 @@ body {
   /*max-height: 1200px;*/
 }
 
-@media (max-width: 767.98px) { /* bootstrap md breakpoint */
+@media (max-width: 767.98px) {
+  /* bootstrap md breakpoint */
 
   .plot-div {
     min-height: 500px;
     /*max-height: 1200px;*/
   }
-
 }
 
-.fullscreen{
+.fullscreen {
   z-index: 999;
   width: 100%;
   height: 100%;
@@ -96,6 +98,11 @@ body {
 
 .calibration-form {
   max-height: 140px;
+}
+
+.kofi-banner {
+  border: 0px;
+  height: 36px;
 }
 
 /* SEEMS LIKE NOT NEEDED ANYMORE

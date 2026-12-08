@@ -4,12 +4,13 @@
 
   Gamma MCA: free, open-source web-MCA for gamma spectroscopy
   2023, NuclearPhoenix.- Phoenix1747
-  https://nuclearphoenix.xyz
+  https://nuclearphoenix.net
 
 */
 
 // Import the main CSS file
-import './main.scss';
+// @ts-expect-error SCSS-Import is not recognized by TypeScript, but it works with the build system Webpack/sass-loader
+import './css/main.scss';
 
 import { applyTheming, autoThemeChange } from './global-theming';
 

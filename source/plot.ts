@@ -4,14 +4,16 @@
 
   Gamma MCA: free, open-source web-MCA for gamma spectroscopy
   2022, NuclearPhoenix.- Phoenix1747
-  https://nuclearphoenix.xyz
+  https://nuclearphoenix.net
 
 */
 
 // Import Plotly.js
 import Plotly, { Annotations, Config, Data, Layout, PlotlyHTMLElement, Shape } from 'plotly.js-basic-dist-min';
 
-import PolynomialRegression from './lib/regression/PolynomialRegression.min';
+// Import Regression JS
+import regression, { DataPoint } from 'regression';
+
 import { SpectrumData, IsotopeList } from './main';
 
 export interface CoeffObj {
@@ -80,14 +82,23 @@ type Trace = Partial<Data> & {
 };
 
 type LayoutPlus = Partial<Layout> & { // Implement stuff from the docs that are not in the Plotly Types?!
+  title: {
+    text?: string;
+  };
   xaxis: {
     autorangeoptions?: {
       minallowed?: number;
+    },
+    title: {
+      text?: string;
     }
   };
   yaxis: {
     autorangeoptions?: {
       minallowed?: number;
+    },
+    title: {
+      text?: string;
     }
   };
   activeselection?: {
@@ -178,6 +189,12 @@ export class CalculateFWHM {
     return binPeaks;
   }
 
+  linearInterp(x1: number, y1: number, x2: number, y2: number, yTarget: number): number {
+    const k = (y1 - y2) / (x1 - x2);
+    const d = y1 - k * x1;
+    return (yTarget - d) / k;
+  }
+
   compute(): {[key: number]: number} {
     const peakBins = this.energyToBin();
     const peakFWHMs: {[key: number]: number} = {};
@@ -201,8 +218,7 @@ export class CalculateFWHM {
         heightLeft = this.yAxis[binLeft];
       }
 
-      const avgLeft = (energyLeft + this.calibratedBins[binLeft + 1]) / 2;
-      const fwhmPartLeft = peakEnergy - avgLeft;
+      const fwhmPartLeft = peakEnergy - this.linearInterp(energyLeft, heightLeft, this.calibratedBins[binLeft+1], this.yAxis[binLeft+1], halfHeight);
 
       if (CalculateFWHM.fastMode) {
         peakFWHMs[peakEnergy] = fwhmPartLeft * 2; // Assume perfectly symmetrical peak and FWHM
@@ -223,8 +239,7 @@ export class CalculateFWHM {
         heightRight = this.yAxis[binRight];
       }
 
-      const avgRight = (energyRight + this.calibratedBins[binRight - 1]) / 2;
-      const fwhmPartRight = avgRight - peakEnergy;
+      const fwhmPartRight = this.linearInterp(energyRight, heightRight, this.calibratedBins[binRight-1], this.yAxis[binRight-1], halfHeight) - peakEnergy;
       peakFWHMs[peakEnergy] = fwhmPartLeft + fwhmPartRight;
       //peakFWHMs.push(fwhmPartLeft + fwhmPartRight);
     }
@@ -325,7 +340,7 @@ export class SpectrumPlot {
       //let newConfig = JSON.parse(JSON.stringify(plotElement.config));
       //delete newConfig.modeBarButtonsToAdd; // remove this section, otherwise there will be problems!
 
-      const scriptUrl = new URL('https://cdnjs.cloudflare.com/ajax/libs/plotly.js/2.29.0/plotly-basic.min.js', window.location.origin);
+      const scriptUrl = new URL('https://cdnjs.cloudflare.com/ajax/libs/plotly.js/2.35.3/plotly-basic.min.js', window.location.origin);
       const config = {
         responsive: true,
         displaylogo: false,
@@ -336,7 +351,7 @@ export class SpectrumPlot {
 
       const text = `\
       <!DOCTYPE html>
-      <!-- Gamma MCA Interactive Export Version 1.2 by NuclearPhoenix. https://spectrum.nuclearphoenix.xyz. -->
+      <!-- Gamma MCA Interactive Export Version 1.2 by NuclearPhoenix. https://spectrum.nuclearphoenix.net. -->
       <html>
         <head>
           <meta charset="utf-8">
@@ -400,18 +415,15 @@ export class SpectrumPlot {
     Compute the coefficients used for calibration
   */
   async computeCoefficients(): Promise<void> {
-    const data: { x: number, y: number }[] = [];
+    const data: DataPoint[] = [];
 
     for (const [bin, energy] of Object.entries(this.calibration.points)) {
-      data.push({
-        x: parseFloat(bin),
-        y: energy
-      });
+      data.push([parseFloat(bin), energy]);
     }
 
-    const model = PolynomialRegression.read(data, data.length - 1);
-    const terms = model.getTerms();
-
+    const result = regression.polynomial(data, { order: data.length - 1, precision: 10 });
+    const terms = result.equation.reverse();
+    
     for (let i = 0; i < data.length; i++) {
       this.calibration.coeff[`c${i+1}`] = terms[i];
     }
@@ -580,7 +592,7 @@ export class SpectrumPlot {
   /*
     Add a line
   */
-  toggleLine(energy: number, name: string, enabled = true, height = -1): void {
+  toggleLine(energy: number, name: string, enabled = true, height = -1): boolean {
     //name = name.replaceAll('-',''); // Remove - to save space
     const hovertext = energy.toFixed(2);
 
@@ -634,15 +646,16 @@ export class SpectrumPlot {
         newAnno.bgcolor = this.darkMode ? this.annoBgDark : this.annoBgLight;
       }
 
+      // Check if the line or annotation already exists. If it exists, do not add it again!
       for (const shape of this.shapes) {
-        if (shape.x0 === newLine.x0) return;
+        if (shape.x0 === newLine.x0) return false;
       }
 
       for (const anno of this.annotations) {
-        if (anno.hovertext === newAnno.hovertext) return;
+        if (anno.hovertext === newAnno.hovertext) return false;
       }
 
-      // Not a duplicate
+      // Not a duplicate, add the line and annotation
       this.shapes.push(newLine);
       this.annotations.push(newAnno);
     } else {
@@ -653,6 +666,7 @@ export class SpectrumPlot {
         if (this.annotations[i].hovertext === hovertext) this.annotations.splice(parseInt(i),1);
       }
     }
+    return true; // Return true if the line was added or removed, return false if it was already there (duplicate)
   }
   /*
     Clear annotations and shapes
@@ -807,14 +821,18 @@ export class SpectrumPlot {
     const layout: LayoutPlus = {
       uirevision: 1,
       autosize: true, // Needed for resizing on update
-      title: 'Radiation Evolution',
+      title: {
+        text: 'Radiation Evolution',
+      },
       hovermode: 'x',
       legend: {
         orientation: 'h',
-        y: -0.35,
+        y: -0.35
       },
       xaxis: {
-        title: 'Measurement Point [1]',
+        title: {
+          text: 'Data Point [1]'
+        },
         mirror: true,
         linewidth: 2,
         autorange: true,
@@ -836,7 +854,9 @@ export class SpectrumPlot {
         gridcolor: this.darkMode ? this.gridColorDark : this.gridColorLight
       },
       yaxis: {
-        title: 'Counts Per Second [s<sup>-1</sup>]',
+        title: {
+         text: 'Counts Per Second [s<sup>-1</sup>]' 
+        },
         mirror: true,
         linewidth: 2,
         autorange: true,
@@ -961,14 +981,18 @@ export class SpectrumPlot {
     const layout: LayoutPlus = {
       uirevision: 1,
       autosize: true, // Needed for resizing on update
-      title: 'Calibration',
+      title: {
+        text: 'Calibration',        
+      },
       hovermode: 'x',
       legend: {
         orientation: 'h',
         y: -0.35,
       },
       xaxis: {
-        title: 'Bin [1]',
+        title: {
+          text: 'Bin [1]'
+        },
         mirror: true,
         linewidth: 2,
         autorange: true,
@@ -990,7 +1014,9 @@ export class SpectrumPlot {
         gridcolor: this.darkMode ? this.gridColorDark : this.gridColorLight
       },
       yaxis: {
-        title: 'Energy [keV]',
+        title: {
+          text: 'Energy [keV]'
+        },
         mirror: true,
         linewidth: 2,
         autorange: true, //'max',
@@ -1210,7 +1236,9 @@ export class SpectrumPlot {
     const layout: LayoutPlus = {
       uirevision: 1,
       autosize: true, // Needed for resizing on update
-      title: 'Energy Spectrum',
+      title: {
+        text: 'Energy Spectrum',
+      },
       hovermode: 'x',
       legend: {
         orientation: 'h',
@@ -1229,7 +1257,9 @@ export class SpectrumPlot {
         }
       },
       xaxis: {
-        title: 'Bin [1]',
+        title: {
+          text: 'Bin [1]'
+        },
         mirror: true,
         linewidth: 2,
         autorange: true,
@@ -1254,7 +1284,9 @@ export class SpectrumPlot {
         gridcolor: this.darkMode ? this.gridColorDark : this.gridColorLight
       },
       yaxis: {
-        title: 'Counts [1]',
+        title: {
+          text: 'Counts [1]'
+        },
         mirror: true,
         linewidth: 2,
         autorange: true,
@@ -1313,7 +1345,7 @@ export class SpectrumPlot {
       Set calibrated x-axis
     */
     if (this.calibration.enabled) {
-      layout.xaxis.title = 'Energy [keV]';
+      layout.xaxis.title.text = 'Energy [keV]';
       layout.xaxis.ticksuffix = ' keV';
     }
 
@@ -1349,10 +1381,10 @@ export class SpectrumPlot {
           for (const trace of data) {
             trace.y = trace.y.map(value => value * 60);
           }
-          layout.yaxis.title = 'Counts Per Minute [60 s<sup>-1</sup>]';
+          layout.yaxis.title.text = 'Counts Per Minute [60 s<sup>-1</sup>]';
           layout.yaxis.ticksuffix = 'cpm';
         } else { // Enough counts for cpm
-          layout.yaxis.title = 'Counts Per Second [s<sup>-1</sup>]';
+          layout.yaxis.title.text = 'Counts Per Second [s<sup>-1</sup>]';
           layout.yaxis.ticksuffix = 'cps';
         }
       }

@@ -1,13 +1,14 @@
+/* eslint-disable no-undef */
 /*
 
   Manage fetch requests, return cached data and control offline behaviour.
 
   Gamma MCA: free, open-source web-MCA for gamma spectroscopy
   2022, NuclearPhoenix.- Phoenix1747
-  https://nuclearphoenix.xyz
+  https://nuclearphoenix.net
 
 */
-const APP_VERSION = '2024-02-19';
+const APP_VERSION = '2025-06-16';
 const CACHE_NAME = 'gamma-static'; // A random name for the cache
 
 const OFFLINE_RESOURCES = [
@@ -27,6 +28,8 @@ const OFFLINE_RESOURCES = [
                           '/assets/favicon/favicon-32x32.png',
                           '/assets/favicon/favicon.ico',
                           '/assets/isotopes_energies_min.json',
+                          '/assets/isotopes_energies_norm_min.json',
+                          '/assets/isotopes_energies_artificial_min.json',
                           '/assets/notifications/badge.png',
                           '/assets/notifications/icon.png',
                           '/assets/npes-1.schema.json',
