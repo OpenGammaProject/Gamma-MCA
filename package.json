@@ -12,7 +12,7 @@
     "autoprefixer": "^10.6.2",
     "css-loader": "^7.1.5",
     "css-minimizer-webpack-plugin": "^8.0.0",
-    "eslint": "^10.13.0",
+    "eslint": "^10.16.0",
     "globals": "^17.13.0",
     "mini-css-extract-plugin": "^2.10.2",
     "postcss-loader": "^8.2.1",
@@ -20,7 +20,7 @@
     "sass-loader": "^17.1.0",
     "ts-loader": "^9.6.2",
     "typescript": "^6.0.3",
-    "typescript-eslint": "^8.72.1",
+    "typescript-eslint": "^8.75.0",
     "webpack": "^5.112.2",
     "webpack-cli": "^7.2.3"
   },
